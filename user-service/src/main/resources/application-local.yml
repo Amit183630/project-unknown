@@ -1,0 +1,27 @@
+spring:
+  jpa:
+    show-sql: false
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          enabled: ${OTEL_ENABLED:false}
+    logging:
+      export:
+        otlp:
+          enabled: ${OTEL_ENABLED:false}
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTEL_METRICS_ENABLED:${OTEL_ENABLED:false}}
+
+app:
+  bootstrap-admin:
+    email: ${APP_BOOTSTRAP_ADMIN_EMAIL:admin@platform.local}
+    password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:ChangeMe123!}
+    display-name: Platform Admin

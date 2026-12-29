@@ -1,0 +1,55 @@
+# Run infrastructure + both microservices together in Docker:
+#   docker compose -f docker-compose.yml -f docker-compose.apps.yml up --build -d
+# With observability:
+#   docker compose -f docker-compose.yml -f docker-compose.apps.yml --profile observability up --build -d
+
+services:
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    container_name: platform-user-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-user_service}
+      POSTGRES_USER: ${POSTGRES_USER:-platform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-platform_dev_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      JWT_ISSUER: ${JWT_ISSUER:-https://auth.platform.local}
+      OTP_PEPPER: ${OTP_PEPPER:-dev-only-change-me-otp-pepper-32bytes-min}
+      OTEL_ENABLED: ${OTEL_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    ports:
+      - "8081:8081"
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: platform-api-gateway
+    depends_on:
+      redis:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      USER_SERVICE_URL: http://user-service:8081
+      JWKS_URI: http://user-service:8081/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-https://auth.platform.local}
+      OTEL_ENABLED: ${OTEL_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+    ports:
+      - "8080:8080"

@@ -1,0 +1,58 @@
+spring:
+  jpa:
+    show-sql: false
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
+
+app:
+  mail:
+    from: ${MAIL_FROM:${MAIL_USERNAME:no-reply@platform.local}}
+    app-name: ${APP_NAME:Platform}
+  messaging:
+    # Real WhatsApp & SMS delivery via Twilio REST API (provide TWILIO_* env vars)
+    provider: ${MESSAGING_PROVIDER:twilio}
+    app-name: ${APP_NAME:Platform}
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      sms-from: ${TWILIO_SMS_FROM:}
+      whatsapp-from: ${TWILIO_WHATSAPP_FROM:whatsapp:+14155238886}
+      whatsapp-content-sid: ${TWILIO_WHATSAPP_CONTENT_SID:}
+  bootstrap-admin:
+    email: ${APP_BOOTSTRAP_ADMIN_EMAIL:admin@platform.local}
+    password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:ChangeMe123!}
+    display-name: Platform Admin
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          enabled: true
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    logging:
+      export:
+        otlp:
+          enabled: true
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+  otlp:
+    metrics:
+      export:
+        enabled: true
+        step: 10s
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics

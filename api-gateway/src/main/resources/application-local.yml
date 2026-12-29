@@ -1,0 +1,17 @@
+management:
+  endpoint:
+    health:
+      show-details: always
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          enabled: ${OTEL_ENABLED:false}
+    logging:
+      export:
+        otlp:
+          enabled: ${OTEL_ENABLED:false}
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTEL_METRICS_ENABLED:${OTEL_ENABLED:false}}

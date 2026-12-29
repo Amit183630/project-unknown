@@ -1,0 +1,60 @@
+name: platform-foundation
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: platform-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-user_service}
+      POSTGRES_USER: ${POSTGRES_USER:-platform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-platform_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-platform} -d ${POSTGRES_DB:-user_service}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: platform-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: platform-mailpit
+    ports:
+      - "1025:1025"   # SMTP server
+      - "8025:8025"   # Web UI to inspect sent OTP emails
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Optional full OpenTelemetry stack (Grafana + Tempo + Loki + Mimir)
+  # Start with: docker compose --profile observability up -d
+  otel-lgtm:
+    image: grafana/otel-lgtm:latest
+    container_name: platform-otel-lgtm
+    profiles: ["observability"]
+    ports:
+      - "3000:3000"   # Grafana UI (anonymous admin enabled locally)
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+
+volumes:
+  postgres-data:

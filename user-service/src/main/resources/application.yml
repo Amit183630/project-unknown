@@ -1,0 +1,128 @@
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+spring:
+  application:
+    name: user-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/user_service}
+    username: ${POSTGRES_USER:platform}
+    password: ${POSTGRES_PASSWORD:platform_dev_password}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+app:
+  jwt:
+    issuer: ${JWT_ISSUER:https://auth.platform.local}
+    access-token-ttl: 15m
+    refresh-token-ttl: 14d
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:}
+    key-id: ${JWT_KEY_ID:}
+  otp:
+    length: 6
+    verification-ttl: 10m
+    login-ttl: 5m
+    reset-ttl: 10m
+    max-attempts: 5
+    resend-cooldown: 60s
+    pepper: ${OTP_PEPPER:dev-only-change-me-otp-pepper-32bytes-min}
+  auth:
+    max-failed-login-attempts: 5
+    lockout-duration: 15m
+    default-mfa-enabled: false
+  mail:
+    from: ${MAIL_FROM:no-reply@platform.local}
+    app-name: ${APP_NAME:Platform}
+  messaging:
+    # 'log' prints WhatsApp/SMS OTPs to console for free local testing; set 'twilio' for real delivery
+    provider: ${MESSAGING_PROVIDER:log}
+    app-name: ${APP_NAME:Platform}
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      sms-from: ${TWILIO_SMS_FROM:}
+      whatsapp-from: ${TWILIO_WHATSAPP_FROM:whatsapp:+14155238886}
+      whatsapp-content-sid: ${TWILIO_WHATSAPP_CONTENT_SID:}
+  bootstrap-admin:
+    email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
+    display-name: Platform Admin
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACING_SAMPLING_PROBABILITY:1.0}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTEL_METRICS_ENABLED:${OTEL_ENABLED:false}}
+        step: 10s
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} [corr=%X{correlationId:-} trace=%X{traceId:-} span=%X{spanId:-}] - %msg%n"
